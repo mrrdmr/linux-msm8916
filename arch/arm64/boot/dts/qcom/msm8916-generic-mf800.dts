@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+/dts-v1/;
+
+#include "msm8916-ufi.dtsi"
+
+#include <dt-bindings/input/input-event-codes.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "MF800 4G Pocket WiFi Router";
+	compatible = "mf800,generic", "qcom,msm8916";
+
+	battery: battery {
+		compatible = "simple-battery";
+		voltage-min-design-microvolt = <3400000>;
+		voltage-max-design-microvolt = <4350000>;
+		charge-full-design-microamp-hours = <2100000>;
+		ocv-capacity-celsius = <25>;
+		ocv-capacity-table-0 = <4330000 100>,
+				       <4265000 95>,
+				       <4208000 90>,
+				       <4153000 85>,
+				       <4100000 80>,
+				       <4049000 75>,
+				       <4001000 70>,
+				       <3962000 65>,
+				       <3919000 60>,
+				       <3872000 55>,
+				       <3839000 50>,
+				       <3817000 45>,
+				       <3798000 40>,
+				       <3783000 35>,
+				       <3767000 30>,
+				       <3747000 25>,
+				       <3729000 20>,
+				       <3709000 16>,
+				       <3688000 13>,
+				       <3681000 11>,
+				       <3680000 10>,
+				       <3679000 9>,
+				       <3677000 8>,
+				       <3674000 7>,
+				       <3666000 6>,
+				       <3641000 5>,
+				       <3597000 4>,
+				       <3537000 3>,
+				       <3457000 2>,
+				       <3336000 1>,
+				       <3000000 0>;
+	};
+
+	usb_otg_hack: usb-otg-hack {
+		compatible = "linux,extcon-usb-gpio";
+		id-gpios = <&tlmm 37 GPIO_ACTIVE_LOW>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&usb_id_default>;
+	};
+};
+
+&{/leds} {
+	/delete-node/ led-r;
+	/delete-node/ led-g;
+	/delete-node/ led-b;
+
+	wifi {
+		gpios = <&tlmm 8 GPIO_ACTIVE_HIGH>;
+		color = <LED_COLOR_ID_GREEN>;
+		default-state = "off";
+		function = LED_FUNCTION_WLAN;
+	};
+
+	sms {
+		gpios = <&tlmm 9 GPIO_ACTIVE_HIGH>;
+		color = <LED_COLOR_ID_GREEN>;
+		default-state = "off";
+		function = "mail";
+	};
+
+	red {
+		gpios = <&tlmm 16 GPIO_ACTIVE_HIGH>;
+		color = <LED_COLOR_ID_RED>;
+		default-state = "off";
+		function = "wan";
+	};
+
+	green {
+		gpios = <&tlmm 18 GPIO_ACTIVE_HIGH>;
+		color = <LED_COLOR_ID_GREEN>;
+		default-state = "off";
+		function = "wan-online";
+	};
+
+	blue {
+		gpios = <&tlmm 19 GPIO_ACTIVE_HIGH>;
+		color = <LED_COLOR_ID_BLUE>;
+		default-state = "on";
+		function = LED_FUNCTION_STATUS;
+	};
+
+	bat-red {
+		gpios = <&tlmm 24 GPIO_ACTIVE_HIGH>;
+		color = <LED_COLOR_ID_RED>;
+		function = LED_FUNCTION_CHARGING;
+		retain-state-suspended;
+	};
+
+	bat-green {
+		gpios = <&tlmm 25 GPIO_ACTIVE_HIGH>;
+		color = <LED_COLOR_ID_GREEN>;
+		function = LED_FUNCTION_CHARGING;
+		retain-state-suspended;
+	};
+};
+
+&gpio_leds_default {
+	pins = "gpio8", "gpio9", "gpio16", "gpio18", "gpio19", "gpio24", "gpio25";
+};
+
+&{/gpio-keys} {
+	/delete-node/ button-restart;
+
+	button-volume-up {
+		label = "Volume Up";
+		gpios = <&tlmm 107 GPIO_ACTIVE_LOW>;
+		linux,code = <KEY_VOLUMEDOWN>;
+	};
+};
+
+&button_default {
+	pins = "gpio107";
+	bias-pull-up;
+};
+
+&pm8916_usbin {
+	status = "disabled";
+};
+
+&pm8916_charger {
+	monitored-battery = <&battery>;
+	qcom,fast-charge-safe-voltage = <4300000>;
+	qcom,fast-charge-safe-current = <900000>;
+	status = "okay";
+};
+
+&pm8916_bms {
+	monitored-battery = <&battery>;
+	power-supplies = <&pm8916_charger>;
+	status = "okay";
+};
+
+&usb {
+	extcon = <&pm8916_charger>, <&usb_otg_hack>;
+};
+
+&tlmm {
+	usb_id_default: usb-id-default-state {
+		pins = "gpio37";
+		function = "gpio";
+		drive-strength = <2>;
+		bias-pull-down;
+	};
+};
