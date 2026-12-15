@@ -116,6 +116,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-mifib-v12.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-uf896.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-jz02.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-jz0145.dtb
+dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-jz08c-v50.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-mifid.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-samsung-j5x.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-samsung-rossa.dtb
