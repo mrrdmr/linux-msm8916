@@ -207,10 +207,16 @@ configure)
 	fi
 
 	mkdir -p /boot/extlinux
+	# lk1st/lk2nd reject an extlinux.conf without a label
+	# ("No labels in the extlinux.conf / Failed to parse extlinux.conf").
 	{
-		printf 'linux /vmlinuz\n'
-		printf 'fdt %s\n' "$FDT"
-		printf 'append %s\n' "$APPEND"
+		printf '# lk1st/lk2nd reject a config without a label:\n'
+		printf '#   No labels in the extlinux.conf / Failed to parse extlinux.conf\n'
+		printf 'default openstick\n\n'
+		printf 'label openstick\n'
+		printf '    linux /vmlinuz\n'
+		printf '    fdt %s\n' "$FDT"
+		printf '    append %s\n' "$APPEND"
 	} > "$CONF.new"
 	sync
 	mv -f "$CONF.new" "$CONF"
