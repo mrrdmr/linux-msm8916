@@ -1,0 +1,91 @@
+name: Kernel deb
+
+# Builds the current kernel tree as a self-contained OpenStick .deb:
+#   Image.gz + all MSM8916 DTBs + modules (packaged by scripts/build-deb.sh).
+#
+# Universal: runs on whatever ref/defconfig/package version is requested, and
+# derives the kernel release from the build itself (e.g. 7.3.9-msm8916 from
+# the tree's Makefile + CONFIG_LOCALVERSION).
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_ref:
+        description: 'Git ref (branch/tag/sha) to build; empty = the ref this workflow runs on'
+        required: false
+        default: ''
+      defconfig:
+        description: 'arm64 defconfig name in arch/arm64/configs'
+        required: false
+        default: 'msm8916_openstick_defconfig'
+      pkg_version:
+        description: 'Debian package version'
+        required: false
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      ARCH: arm64
+      CROSS_COMPILE: aarch64-linux-gnu-
+      DEFCONFIG: ${{ inputs.defconfig }}
+      PKGVER: ${{ inputs.pkg_version }}
+    steps:
+      - name: Validate inputs
+        run: |
+          case "$DEFCONFIG" in
+            *[!A-Za-z0-9._-]*|'') echo "invalid defconfig name: $DEFCONFIG" >&2; exit 1 ;;
+          esac
+          case "$PKGVER" in
+            *[!A-Za-z0-9.+~_-]*|'') echo "invalid package version: $PKGVER" >&2; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.kernel_ref || github.ref }}
+          fetch-depth: 1
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost 2>/dev/null || true
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            build-essential gcc-aarch64-linux-gnu bc bison flex \
+            libssl-dev libelf-dev dpkg-dev xz-utils zstd kmod cpio
+
+      - name: Build kernel, modules and DTBs
+        run: |
+          O="$PWD/out"
+          test -f "arch/arm64/configs/$DEFCONFIG"
+          make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= "$DEFCONFIG"
+          make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= -j"$(nproc)" Image.gz modules dtbs
+          make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= modules_install INSTALL_MOD_PATH="$O/stage"
+
+      - name: Package .deb
+        run: |
+          O="$PWD/out" STAGE="$PWD/out/stage" PKGVER="$PKGVER" DEB_OUT="$PWD/dist" \
+            bash scripts/build-deb.sh
+
+      - name: Show package info
+        run: |
+          cat dist/*.sha256
+          dpkg-deb -f dist/*.deb Package Version Architecture Installed-Size
+          echo "dtbs: $(dpkg-deb -c dist/*.deb | grep -c '\.dtb$')"
+          echo "modules: $(dpkg-deb -c dist/*.deb | grep -c '\.ko$')"
+
+      - name: Upload kernel deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-deb
+          path: |
+            dist/*.deb
+            dist/*.sha256
+          if-no-files-found: error
