@@ -4,7 +4,7 @@
 
 #include "msm8916-ufi.dtsi"
 
-#include <dt-bindings/input/input-event-codes.h>
+#include <dt-bindings/input/linux-event-codes.h>
 #include <dt-bindings/leds/common.h>
 
 / {
