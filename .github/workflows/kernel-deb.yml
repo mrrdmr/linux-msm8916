@@ -21,6 +21,10 @@ on:
         description: 'Debian package version'
         required: false
         default: '1'
+      awg_version:
+        description: 'AmneziaWG module tag to include (amnezia-vpn/amneziawg-linux-kernel-module), or "latest"; empty = do not build it'
+        required: false
+        default: 'latest'
 
 permissions:
   contents: read
@@ -34,6 +38,7 @@ jobs:
       CROSS_COMPILE: aarch64-linux-gnu-
       DEFCONFIG: ${{ inputs.defconfig }}
       PKGVER: ${{ inputs.pkg_version }}
+      AWG_VERSION: ${{ inputs.awg_version }}
     steps:
       - name: Validate inputs
         run: |
@@ -68,6 +73,11 @@ jobs:
           make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= "$DEFCONFIG"
           make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= -j"$(nproc)" Image.gz modules dtbs
           make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= modules_install INSTALL_MOD_PATH="$O/stage"
+
+      - name: Build AmneziaWG module (optional)
+        if: env.AWG_VERSION != ''
+        run: |
+          O="$PWD/out" STAGE="$PWD/out/stage" bash scripts/build-awg.sh
 
       - name: Package .deb
         run: |
