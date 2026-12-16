@@ -263,7 +263,6 @@ mkdir -p "$DEB_OUT"
 DEB="$DEB_OUT/${NAME}_${PKGVER}_arm64.deb"
 rm -f "$DEB"
 dpkg-deb --root-owner-group -Zzstd --build "$PKG" "$DEB"
-(cd "$DEB_OUT" && sha256sum "$(basename "$DEB")" > "$(basename "$DEB").sha256")
 
 echo "== built =="
 ls -l "$DEB"

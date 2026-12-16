@@ -76,7 +76,7 @@ jobs:
 
       - name: Show package info
         run: |
-          cat dist/*.sha256
+          ls -l dist/*.deb
           dpkg-deb -f dist/*.deb Package Version Architecture Installed-Size
           echo "dtbs: $(dpkg-deb -c dist/*.deb | grep -c '\.dtb$')"
           echo "modules: $(dpkg-deb -c dist/*.deb | grep -c '\.ko$')"
@@ -85,7 +85,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kernel-deb
-          path: |
-            dist/*.deb
-            dist/*.sha256
+          path: dist/*.deb
           if-no-files-found: error
