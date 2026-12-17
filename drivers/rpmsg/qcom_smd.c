@@ -821,9 +821,10 @@ static int qcom_smd_channel_open(struct qcom_smd_channel *channel,
 	int ret;
 
 	/*
-	 * Packets are maximum 4k, but reduce if the fifo is smaller
+	 * The packet size comes from the remote processor and is only bounded
+	 * by the RX FIFO size, so the bounce buffer must hold a full FIFO.
 	 */
-	bb_size = min(channel->fifo_size, SZ_4K);
+	bb_size = channel->fifo_size;
 	channel->bounce_buffer = kmalloc(bb_size, GFP_KERNEL);
 	if (!channel->bounce_buffer)
 		return -ENOMEM;
