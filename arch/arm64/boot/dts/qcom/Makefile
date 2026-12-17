@@ -112,6 +112,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-uf02.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-ufi001b.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-mf800.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-mf800b.dtb
+dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-mf800b-lcd.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-ufi003_mb_v02.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-mifib-v12.dtb
 dtb-$(CONFIG_ARCH_QCOM)	+= msm8916-generic-uf896.dtb

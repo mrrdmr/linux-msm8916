@@ -50,6 +50,7 @@ struct st7735r_cfg {
 	unsigned int top_offset;
 	unsigned int write_only:1;
 	unsigned int rgb:1;		/* RGB (vs. BGR) */
+	unsigned int vendor_init:1;
 };
 
 struct st7735r_device {
@@ -108,18 +109,32 @@ static void st7735r_crtc_helper_atomic_enable(struct drm_crtc *crtc,
 	mipi_dbi_command(dbi, MIPI_DCS_EXIT_SLEEP_MODE);
 	msleep(500);
 
-	mipi_dbi_command(dbi, ST7735R_FRMCTR1, 0x01, 0x2c, 0x2d);
-	mipi_dbi_command(dbi, ST7735R_FRMCTR2, 0x01, 0x2c, 0x2d);
-	mipi_dbi_command(dbi, ST7735R_FRMCTR3, 0x01, 0x2c, 0x2d, 0x01, 0x2c,
-			 0x2d);
-	mipi_dbi_command(dbi, ST7735R_INVCTR, 0x07);
-	mipi_dbi_command(dbi, ST7735R_PWCTR1, 0xa2, 0x02, 0x84);
-	mipi_dbi_command(dbi, ST7735R_PWCTR2, 0xc5);
-	mipi_dbi_command(dbi, ST7735R_PWCTR3, 0x0a, 0x00);
-	mipi_dbi_command(dbi, ST7735R_PWCTR4, 0x8a, 0x2a);
-	mipi_dbi_command(dbi, ST7735R_PWCTR5, 0x8a, 0xee);
-	mipi_dbi_command(dbi, ST7735R_VMCTR1, 0x0e);
-	mipi_dbi_command(dbi, MIPI_DCS_EXIT_INVERT_MODE);
+	if (st7735r->cfg->vendor_init) {
+		mipi_dbi_command(dbi, ST7735R_FRMCTR1, 0x05, 0x3c, 0x3c);
+		mipi_dbi_command(dbi, ST7735R_FRMCTR2, 0x05, 0x3c, 0x3c);
+		mipi_dbi_command(dbi, ST7735R_FRMCTR3, 0x05, 0x3c, 0x3c, 0x05,
+				 0x3c, 0x3c);
+		mipi_dbi_command(dbi, ST7735R_INVCTR, 0x03);
+		mipi_dbi_command(dbi, ST7735R_PWCTR1, 0xe0, 0x00, 0x84);
+		mipi_dbi_command(dbi, ST7735R_PWCTR2, 0xc4);
+		mipi_dbi_command(dbi, ST7735R_PWCTR3, 0x0d, 0x00);
+		mipi_dbi_command(dbi, ST7735R_PWCTR4, 0x8d, 0x2a);
+		mipi_dbi_command(dbi, ST7735R_PWCTR5, 0x8d, 0xee);
+		mipi_dbi_command(dbi, ST7735R_VMCTR1, 0x06);
+	} else {
+		mipi_dbi_command(dbi, ST7735R_FRMCTR1, 0x01, 0x2c, 0x2d);
+		mipi_dbi_command(dbi, ST7735R_FRMCTR2, 0x01, 0x2c, 0x2d);
+		mipi_dbi_command(dbi, ST7735R_FRMCTR3, 0x01, 0x2c, 0x2d, 0x01,
+				 0x2c, 0x2d);
+		mipi_dbi_command(dbi, ST7735R_INVCTR, 0x07);
+		mipi_dbi_command(dbi, ST7735R_PWCTR1, 0xa2, 0x02, 0x84);
+		mipi_dbi_command(dbi, ST7735R_PWCTR2, 0xc5);
+		mipi_dbi_command(dbi, ST7735R_PWCTR3, 0x0a, 0x00);
+		mipi_dbi_command(dbi, ST7735R_PWCTR4, 0x8a, 0x2a);
+		mipi_dbi_command(dbi, ST7735R_PWCTR5, 0x8a, 0xee);
+		mipi_dbi_command(dbi, ST7735R_VMCTR1, 0x0e);
+		mipi_dbi_command(dbi, MIPI_DCS_EXIT_INVERT_MODE);
+	}
 	switch (dbidev->rotation) {
 	default:
 		addr_mode = ST7735R_MX | ST7735R_MY;
@@ -141,12 +156,22 @@ static void st7735r_crtc_helper_atomic_enable(struct drm_crtc *crtc,
 	mipi_dbi_command(dbi, MIPI_DCS_SET_ADDRESS_MODE, addr_mode);
 	mipi_dbi_command(dbi, MIPI_DCS_SET_PIXEL_FORMAT,
 			 MIPI_DCS_PIXEL_FMT_16BIT);
-	mipi_dbi_command(dbi, ST7735R_GAMCTRP1, 0x02, 0x1c, 0x07, 0x12, 0x37,
-			 0x32, 0x29, 0x2d, 0x29, 0x25, 0x2b, 0x39, 0x00, 0x01,
-			 0x03, 0x10);
-	mipi_dbi_command(dbi, ST7735R_GAMCTRN1, 0x03, 0x1d, 0x07, 0x06, 0x2e,
-			 0x2c, 0x29, 0x2d, 0x2e, 0x2e, 0x37, 0x3f, 0x00, 0x00,
-			 0x02, 0x10);
+	if (st7735r->cfg->vendor_init) {
+		mipi_dbi_command(dbi, ST7735R_GAMCTRP1, 0x0d, 0x17, 0x16, 0x28,
+				 0x3f, 0x39, 0x30, 0x31, 0x2c, 0x28, 0x2f, 0x39,
+				 0x00, 0x04, 0x01, 0x10);
+		mipi_dbi_command(dbi, ST7735R_GAMCTRN1, 0x0a, 0x15, 0x18, 0x25,
+				 0x3f, 0x37, 0x2e, 0x30, 0x2f, 0x2c, 0x33, 0x3f,
+				 0x00, 0x03, 0x04, 0x10);
+		mipi_dbi_command(dbi, MIPI_DCS_SET_TEAR_ON, 0x00);
+	} else {
+		mipi_dbi_command(dbi, ST7735R_GAMCTRP1, 0x02, 0x1c, 0x07, 0x12,
+				 0x37, 0x32, 0x29, 0x2d, 0x29, 0x25, 0x2b, 0x39,
+				 0x00, 0x01, 0x03, 0x10);
+		mipi_dbi_command(dbi, ST7735R_GAMCTRN1, 0x03, 0x1d, 0x07, 0x06,
+				 0x2e, 0x2c, 0x29, 0x2d, 0x2e, 0x2e, 0x37, 0x3f,
+				 0x00, 0x00, 0x02, 0x10);
+	}
 	/* Clear full 132x162 GRAM to black so border pixels never show noise */
 	{
 		size_t gram_sz = 132 * 162 * 2;
@@ -228,6 +253,20 @@ static const struct st7735r_cfg st7735s_128128_cfg = {
 	.rgb		= true,
 };
 
+/*
+ * 1.44" 128x128 ST7735S module used on the MF800B-LCD.  Its stock Android
+ * init sets CASET 0..127 and RASET 32..159, i.e. the visible 128x128 window
+ * sits 32 GRAM rows below the top of the 132x162 controller memory.  The
+ * panel also needs the vendor init sequence (see vendor_init).
+ */
+static const struct st7735r_cfg st7735s_128128_o32_cfg = {
+	.mode		= { DRM_SIMPLE_MODE(128, 128, 25, 26) },
+	.left_offset	= 0,
+	.top_offset	= 32,
+	.rgb		= true,
+	.vendor_init	= true,
+};
+
 DEFINE_DRM_GEM_DMA_FOPS(st7735r_fops);
 
 static const struct drm_driver st7735r_driver = {
@@ -246,6 +285,7 @@ static const struct of_device_id st7735r_of_match[] = {
 	{ .compatible = "jianda,jd-t18003-t01", .data = &jd_t18003_t01_cfg },
 	{ .compatible = "okaya,rh128128t", .data = &rh128128t_cfg },
 	{ .compatible = "sitronix,st7735s-128128", .data = &st7735s_128128_cfg },
+	{ .compatible = "sitronix,st7735s-128128-o32", .data = &st7735s_128128_o32_cfg },
 	{ },
 };
 MODULE_DEVICE_TABLE(of, st7735r_of_match);
@@ -254,6 +294,7 @@ static const struct spi_device_id st7735r_id[] = {
 	{ "jd-t18003-t01", (uintptr_t)&jd_t18003_t01_cfg },
 	{ "rh128128t", (uintptr_t)&rh128128t_cfg },
 	{ "st7735s-128128", (uintptr_t)&st7735s_128128_cfg },
+	{ "st7735s-128128-o32", (uintptr_t)&st7735s_128128_o32_cfg },
 	{ },
 };
 MODULE_DEVICE_TABLE(spi, st7735r_id);
