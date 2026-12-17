@@ -120,7 +120,8 @@ static int pm8916_bms_vm_update_temp(struct pm8916_bms_vm_battery *bat)
  */
 static int pm8916_bms_vm_get_ocv(struct pm8916_bms_vm_battery *bat)
 {
-	if (ktime_get_seconds() - bat->last_ocv_time <= PM8916_BMS_VM_OCV_TIMEOUT_S)
+	if (bat->last_ocv &&
+	    ktime_get_seconds() - bat->last_ocv_time <= PM8916_BMS_VM_OCV_TIMEOUT_S)
 		return bat->last_ocv;
 
 	return bat->vbat_now;
@@ -199,7 +200,8 @@ static int pm8916_bms_vm_battery_get_property(struct power_supply *psy,
 		 * We expose the last known OCV value on boot, invalidating it after
 		 * PM8916_BMS_VM_OCV_TIMEOUT_S seconds.
 		 */
-		if (ktime_get_seconds() - bat->last_ocv_time > PM8916_BMS_VM_OCV_TIMEOUT_S)
+		if (!bat->last_ocv ||
+		    ktime_get_seconds() - bat->last_ocv_time > PM8916_BMS_VM_OCV_TIMEOUT_S)
 			return -ENODATA;
 
 		val->intval = bat->last_ocv;
