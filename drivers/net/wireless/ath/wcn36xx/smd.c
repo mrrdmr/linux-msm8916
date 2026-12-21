@@ -2191,6 +2191,14 @@ int wcn36xx_smd_remove_stakey(struct wcn36xx *wcn,
 	msg_body.sta_idx = sta_index;
 	msg_body.enc_type = enc_type;
 	msg_body.key_id = keyidx;
+	/*
+	 * Pairwise keys are installed with keys[0].unicast = 1 in SET_STAKEY,
+	 * so the firmware expects the same flag when the key is removed.  With
+	 * unicast left at 0 it answered MEM_FAIL (status 5) on every AP client
+	 * disconnect (HAL trace of 2026-12-21: RMV_STAKEY -> status 5 followed
+	 * by a successful DELETE_STA).
+	 */
+	msg_body.unicast = 1;
 
 	PREPARE_HAL_BUF(wcn->hal_buf, msg_body);
 
