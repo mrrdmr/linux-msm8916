@@ -1407,16 +1407,16 @@ static int wcn36xx_get_survey(struct ieee80211_hw *hw, int idx,
 static void wcn36xx_sta_statistics(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
 				   struct ieee80211_sta *sta, struct station_info *sinfo)
 {
-	struct wcn36xx *wcn;
-	u8 sta_index;
-	int status;
-
-	wcn = hw->priv;
-	sta_index = get_sta_index(vif, wcn36xx_sta_to_priv(sta));
-	status = wcn36xx_smd_get_stats(wcn, sta_index, HAL_GLOBAL_CLASS_A_STATS_INFO, sinfo);
-
-	if (status)
-		wcn36xx_err("wcn36xx_smd_get_stats failed\n");
+	/*
+	 * The firmware never answers HAL_GET_STATS while an AP client is
+	 * associated: every call waits out the full 10 s SMD timeout and
+	 * blocks the SMD queue, so the AP data path stalls for 10 s at a
+	 * time - once per hostapd inactivity poll and once per
+	 * "iw station dump". Return what mac80211 already has (the cached
+	 * rx signal and rates) instead of asking the firmware.
+	 *
+	 * msm8916-mainline/linux#459
+	 */
 }
 
 static const struct ieee80211_ops wcn36xx_ops = {
