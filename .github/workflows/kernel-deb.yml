@@ -36,6 +36,7 @@ jobs:
     env:
       ARCH: arm64
       CROSS_COMPILE: aarch64-linux-gnu-
+      KCFLAGS: '-march=armv8-a -mtune=cortex-a53'
       DEFCONFIG: ${{ inputs.defconfig }}
       PKGVER: ${{ inputs.pkg_version }}
       AWG_VERSION: ${{ inputs.awg_version }}
@@ -72,7 +73,7 @@ jobs:
           test -f "arch/arm64/configs/$DEFCONFIG"
           make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= "$DEFCONFIG"
           make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= -j"$(nproc)" Image.gz modules dtbs
-          make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= modules_install INSTALL_MOD_PATH="$O/stage"
+          make O="$O" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" LOCALVERSION= modules_install INSTALL_MOD_PATH="$O/stage" INSTALL_MOD_STRIP=1
 
       - name: Build AmneziaWG module (optional)
         if: env.AWG_VERSION != ''
