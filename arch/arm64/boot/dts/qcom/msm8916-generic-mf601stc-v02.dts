@@ -458,22 +458,22 @@
  * config or msm8916.dtsi, so other boards keep their interconnect/CPR
  * wiring.
  */
-&CPU0 {
+&cpu0 {
 	/delete-property/ interconnects;
 	/delete-property/ interconnect-names;
 };
 
-&CPU1 {
+&cpu1 {
 	/delete-property/ interconnects;
 	/delete-property/ interconnect-names;
 };
 
-&CPU2 {
+&cpu2 {
 	/delete-property/ interconnects;
 	/delete-property/ interconnect-names;
 };
 
-&CPU3 {
+&cpu3 {
 	/delete-property/ interconnects;
 	/delete-property/ interconnect-names;
 };
