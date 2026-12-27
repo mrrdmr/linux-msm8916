@@ -398,6 +398,19 @@ static int pm8916_bms_vm_battery_probe(struct platform_device *pdev)
 	if (ret)
 		goto comm_error;
 
+	/*
+	 * Release a latch inherited from a previous boot.  FIFO_CNT_SD lives
+	 * in the PMIC, which keeps running across a Linux reboot, so a unit
+	 * that ever ran a kernel without the handler-side clear comes up with
+	 * the bit already set -- and while it is set the block raises no
+	 * fifo_update_done, so the handler (the only place that clears it)
+	 * never runs.  Clear it once here so the next sample can interrupt.
+	 */
+	ret = regmap_write(bat->regmap, bat->reg + PM8916_BMS_VM_DATA_CTL2,
+			   PM8916_BMS_VM_FIFO_CNT_SD_CLR);
+	if (ret)
+		goto comm_error;
+
 	ret = regmap_bulk_read(bat->regmap,
 			       bat->reg + PM8916_BMS_VM_S3_S7_OCV_DATA0, &tmp, 2);
 	if (ret)
