@@ -361,6 +361,7 @@ static int pm8916_bms_vm_battery_probe(struct platform_device *pdev)
 	if (ret < 0)
 		return -EINVAL;
 
+	tmp = 0;
 	ret = regmap_bulk_read(bat->regmap, bat->reg + PM8916_PERPH_TYPE, &tmp, 2);
 	if (ret)
 		goto comm_error;
@@ -411,6 +412,7 @@ static int pm8916_bms_vm_battery_probe(struct platform_device *pdev)
 	if (ret)
 		goto comm_error;
 
+	tmp = 0;
 	ret = regmap_bulk_read(bat->regmap,
 			       bat->reg + PM8916_BMS_VM_S3_S7_OCV_DATA0, &tmp, 2);
 	if (ret)
@@ -484,6 +486,7 @@ static int pm8916_bms_vm_battery_resume(struct platform_device *pdev)
 	int ret;
 	unsigned int tmp;
 
+	tmp = 0;
 	ret = regmap_bulk_read(bat->regmap,
 			       bat->reg + PM8916_BMS_VM_S3_S7_OCV_DATA0, &tmp, 2);
 
