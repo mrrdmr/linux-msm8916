@@ -1886,10 +1886,18 @@ static void wcn36xx_remove(struct platform_device *pdev)
 		thermal_cooling_device_unregister(wcn->thermal_cdev);
 	cancel_work_sync(&wcn->thermal_work);
 
-	release_firmware(wcn->nv);
-
 	WRITE_ONCE(wcn->removing, true);
 	ieee80211_unregister_hw(hw);
+
+	/* Only after ieee80211_unregister_hw(): it takes rtnl_lock, so an
+	 * ieee80211_do_open() that is still running wcn36xx_start() (always
+	 * under rtnl) is guaranteed to be done here, and no new one can start.
+	 * Freeing wcn->nv before that let wcn36xx_smd_load_nv() read freed
+	 * memory while the firmware answered a fragment, which oopsed the
+	 * task that held rtnl_lock and left a modprobe -r stuck in D state
+	 * forever (only a reboot helped).
+	 */
+	release_firmware(wcn->nv);
 
 	wcn36xx_platform_release_resources(wcn);
 
