@@ -408,7 +408,15 @@ static int pm8916_lbc_charger_probe(struct platform_device *pdev)
 	chg->online = !!(tmp & PM8916_LBC_USB_USBIN_VALID);
 	extcon_set_state_sync(chg->edev, EXTCON_USB, chg->online);
 
-	chg->charge_voltage_max = chg->info->voltage_max_design_uv;
+	/*
+	 * voltage_max_design_uv is the cell/health ceiling; the charge target
+	 * is the explicit constant-charge voltage when the battery declares it.
+	 */
+	if (chg->info->constant_charge_voltage_max_uv > 0)
+		chg->charge_voltage_max = chg->info->constant_charge_voltage_max_uv;
+	else
+		chg->charge_voltage_max = chg->info->voltage_max_design_uv;
+
 	ret = pm8916_lbc_charger_configure(chg);
 	if (ret)
 		return ret;
