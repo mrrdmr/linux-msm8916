@@ -366,15 +366,6 @@ static bool bam_dmux_pc_line_asserted(struct bam_dmux *dmux)
  */
 static bool a2_pin = true;
 
-/*
- * Bitmask of BAM-DMUX channels that get a netdev.  The UFI modems open
- * all eight data channels but only ever route rmnet data on channel 0,
- * so the default exposes a single wwanX raw-ip interface.  This only
- * gates alloc_netdev(); the channel tracking and the RX drop path for
- * channel without a netdev ("Data for inactive channel") are unchanged.
- */
-static unsigned int netdev_mask = 0x1;
-
 static DEFINE_MUTEX(bam_dmux_pin_lock);
 static struct bam_dmux *bam_dmux_pin_dmux;
 
@@ -1015,9 +1006,6 @@ static void bam_dmux_register_netdev_work(struct work_struct *work)
 
 	for_each_set_bit(ch, dmux->remote_channels, BAM_DMUX_NUM_CH) {
 		if (dmux->netdevs[ch])
-			continue;
-
-		if (!(netdev_mask & BIT(ch)))
 			continue;
 
 		netdev = alloc_netdev(sizeof(*bndev), "wwan%d", NET_NAME_ENUM,
@@ -3043,10 +3031,6 @@ static const struct kernel_param_ops bam_dmux_a2_pin_ops = {
 module_param_cb(a2_pin, &bam_dmux_a2_pin_ops, &a2_pin, 0644);
 MODULE_PARM_DESC(a2_pin,
 	"Hold the modem A2 powered on boards whose DT sets qcom,a2-pin (default 1)");
-
-module_param(netdev_mask, uint, 0444);
-MODULE_PARM_DESC(netdev_mask,
-	"Bitmask of BAM-DMUX channels exposed as wwan netdevs (default 0x1 = channel 0 only)");
 
 module_platform_driver(bam_dmux_driver);
 
