@@ -35,10 +35,9 @@ struct qcom_pon {
 #define QPNP_PON_PS_HOLD_RST_CTL2	0x5B
 #define QPNP_PON_RESET_EN		BIT(7)
 #define QPNP_PON_POWER_OFF_MASK		0x0F
-#define PON_POWER_OFF_WARM_RESET	0x01
 #define QPNP_PON_WD_EN			BIT(7)
 
-static int pm8916_pon_configure_warm_reset(void)
+static int pm8916_pon_configure_reset(u32 reset_type)
 {
 	struct device_node *np;
 	struct platform_device *pdev;
@@ -74,7 +73,7 @@ static int pm8916_pon_configure_warm_reset(void)
 	 * lk2nd pm8x41_reset_configure() sequence:
 	 *   PON_PS_HOLD_RESET_CTL2 = 0x0     (disable, addr 0x85B)
 	 *   udelay(300)
-	 *   PON_PS_HOLD_RESET_CTL  = 0x01    (warm reset, addr 0x85A)
+	 *   PON_PS_HOLD_RESET_CTL  = reset_type (warm 0x1 / shutdown 0x4 / hard 0x7)
 	 *   PON_PS_HOLD_RESET_CTL2 = BIT(7)  (re-enable)
 	 * For rev0 PMICs, CTL holds both enable and mode bits.
 	 */
@@ -92,7 +91,7 @@ static int pm8916_pon_configure_warm_reset(void)
 
 	ret = regmap_update_bits(pon->regmap,
 			pon->baseaddr + QPNP_PON_PS_HOLD_RST_CTL,
-			QPNP_PON_POWER_OFF_MASK, PON_POWER_OFF_WARM_RESET);
+			QPNP_PON_POWER_OFF_MASK, reset_type);
 	if (ret) {
 		put_device(&pdev->dev);
 		return ret;
@@ -169,8 +168,8 @@ static int qcom_pon_probe(struct platform_device *pdev)
 
 	platform_set_drvdata(pdev, pon);
 
-	/* Register warm-reset callback with msm-poweroff for EDL reboot */
-	msm_poweroff_register_pon_fn(pm8916_pon_configure_warm_reset);
+	/* Register reset-type callback with msm-poweroff for restart/poweroff */
+	msm_poweroff_register_pon_fn(pm8916_pon_configure_reset);
 
 	return devm_of_platform_populate(&pdev->dev);
 }

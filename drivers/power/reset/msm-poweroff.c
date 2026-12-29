@@ -29,20 +29,20 @@ static void __iomem *msm_imem_base;
 
 /*
  * Function pointer registered by qcom-pon.c at probe time.
- * Called during EDL reset to configure PM8916 PON PS_HOLD for warm reset,
- * matching lk2nd's pmic_reset_configure(PON_PSHOLD_WARM_RESET).
+ * Called before every PS_HOLD drop to program the PM8916 PON reset type,
+ * matching lk2nd's pmic_reset_configure(PON_PSHOLD_WARM_RESET/SHUTDOWN).
  * Using a function pointer avoids a direct inter-.o extern reference
  * which is forbidden in the kernel's -shared -Bsymbolic vmlinux link.
  */
-static int (*msm_pon_configure_warm_reset_fn)(void);
+static int (*msm_pon_configure_reset_fn)(u32 reset_type);
 
 /*
  * msm_poweroff_register_pon_fn - called by qcom-pon at probe to register
- * the PM8916 warm-reset callback used during EDL reboot.
+ * the PM8916 PS_HOLD reset-type callback.
  */
-void msm_poweroff_register_pon_fn(int (*fn)(void))
+void msm_poweroff_register_pon_fn(int (*fn)(u32 reset_type))
 {
-	msm_pon_configure_warm_reset_fn = fn;
+	msm_pon_configure_reset_fn = fn;
 }
 EXPORT_SYMBOL_GPL(msm_poweroff_register_pon_fn);
 
@@ -58,7 +58,7 @@ static void msm_write_emergency_dload_magic(void)
 	mb();
 }
 
-static int do_msm_poweroff(struct sys_off_data *data)
+static int do_msm_restart(struct sys_off_data *data)
 {
 	if (data->cmd && (!strcmp(data->cmd, "edl") || !strcmp(data->cmd, "dload"))) {
 		pr_emerg("MSM8916: EDL warm reset sequence (lk2nd-equivalent)\n");
@@ -73,10 +73,34 @@ static int do_msm_poweroff(struct sys_off_data *data)
 		 */
 		msm_write_emergency_dload_magic();
 		qcom_scm_set_edload_mode();
-		if (msm_pon_configure_warm_reset_fn)
-			msm_pon_configure_warm_reset_fn();
+		if (msm_pon_configure_reset_fn)
+			msm_pon_configure_reset_fn(MSM_PON_RESET_WARM);
 		qcom_scm_halt_pmic_arbiter();
+	} else if (msm_pon_configure_reset_fn) {
+		/*
+		 * Normal reboot: program PS_HOLD for a HARD reset before dropping
+		 * it, matching lk2nd's reboot_device() (HARD_RESET for normal
+		 * reboots; WARM is reserved for dload/fastboot/recovery).  A WARM
+		 * reset resets the MSM but not all PMIC/SoC peripherals, so an
+		 * active modem/WCNSS can survive it and corrupt the next boot.
+		 * Without writing this PON_PS_HOLD_RESET_CTL keeps whatever the
+		 * bootloader or previous reset left there; a stale SHUTDOWN (0x4)
+		 * would power the unit off instead of resetting it.
+		 */
+		msm_pon_configure_reset_fn(MSM_PON_RESET_HARD);
 	}
+
+	writel(0, msm_ps_hold);
+	mdelay(10000);
+
+	return NOTIFY_DONE;
+}
+
+static int do_msm_poweroff(struct sys_off_data *data)
+{
+	/* Do not inherit a stale PON reset type: request shutdown explicitly. */
+	if (msm_pon_configure_reset_fn)
+		msm_pon_configure_reset_fn(MSM_PON_RESET_SHUTDOWN);
 
 	writel(0, msm_ps_hold);
 	mdelay(10000);
@@ -101,7 +125,7 @@ static int msm_restart_probe(struct platform_device *pdev)
 	}
 
 	devm_register_sys_off_handler(&pdev->dev, SYS_OFF_MODE_RESTART,
-				      130, do_msm_poweroff, NULL);
+				      130, do_msm_restart, NULL);
 
 	devm_register_sys_off_handler(&pdev->dev, SYS_OFF_MODE_POWER_OFF,
 				      SYS_OFF_PRIO_DEFAULT, do_msm_poweroff,
